@@ -106,6 +106,53 @@ ai() {
 # usage: ai aider --model sonnet
 ```
 
+## Notification sounds
+
+Off by default. Turn them on with:
+
+```tmux
+set -g @ai_agents_sound 'on'
+```
+
+From then on a state change into `waiting` plays one sound and a change into
+`idle` plays a different one, so you can tell "it needs me" from "it's done"
+without looking. `busy` never plays anything.
+
+Two rules keep it from becoming noise:
+
+- **Only real transitions.** A hook firing twice on the same state plays once.
+- **Only for panes you are not watching.** If the pane is the active one, of
+  the active window, of an attached session, it stays quiet — you are already
+  looking at it.
+
+This rides on the same hooks as the colors, so anything that reports state gets
+sounds for free.
+
+| Option | Default | What it does |
+|---|---|---|
+| `@ai_agents_sound` | `off` | Master switch |
+| `@ai_agents_sound_waiting` | `Submarine.aiff` / `dialog-information.oga` | Sound when the agent needs you |
+| `@ai_agents_sound_idle` | `Glass.aiff` / `complete.oga` | Sound when it is done |
+| `@ai_agents_sound_player` | *(autodetected)* | Command to play a file; may carry flags |
+
+The defaults are macOS system sounds, falling back to the freedesktop set on
+everything else. Point them anywhere you like, and set one to an empty string to
+silence just that transition:
+
+```tmux
+set -g @ai_agents_sound_idle ''
+set -g @ai_agents_sound_waiting ~/sounds/ping.wav
+```
+
+The player is autodetected among `afplay`, `paplay`, `aplay` and `play`. Set it
+yourself when you want different flags:
+
+```tmux
+set -g @ai_agents_sound_player 'paplay --volume=30000'
+```
+
+It runs detached, so the agent never waits on audio.
+
 ## Options
 
 All of them go through `set -g @option 'value'`, before TPM's `run`.
@@ -126,6 +173,7 @@ All of them go through `set -g @option 'value'`, before TPM's `run`.
 | `@ai_agents_max_depth` | `4` | Depth of the descendant walk |
 | `@ai_agents_busy_timeout` | `0` | Seconds after which an orphaned `busy` turns `idle` (`0` = never) |
 | `@ai_agents_cache_ttl` | `2` | Seconds the render is cached for |
+| `@ai_agents_sound` | `off` | Notification sounds; see the section above |
 | `@ai_agents_state_dir` | `$TMPDIR/tmux-ai-agents-$UID` | Where the state files live |
 
 Per-agent customization: `@ai_agents_icon_<name>`, `@ai_agents_label_<name>`,

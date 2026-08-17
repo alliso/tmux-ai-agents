@@ -53,6 +53,49 @@ set_tmux_option() {
   tmux set-option -gq "$1" "$2"
 }
 
+# Default sound per state. Empty means "nothing to play".
+ai_default_sound() {
+  case "$(uname -s)" in
+    Darwin)
+      case "$1" in
+        waiting) REPLY='/System/Library/Sounds/Submarine.aiff' ;;
+        idle)    REPLY='/System/Library/Sounds/Glass.aiff' ;;
+        *)       REPLY='' ;;
+      esac
+      ;;
+    *)
+      case "$1" in
+        waiting) REPLY='/usr/share/sounds/freedesktop/stereo/dialog-information.oga' ;;
+        idle)    REPLY='/usr/share/sounds/freedesktop/stereo/complete.oga' ;;
+        *)       REPLY='' ;;
+      esac
+      ;;
+  esac
+}
+
+# First player available on the box; the file goes as its last argument.
+ai_sound_player() {
+  local c
+  for c in afplay paplay aplay play; do
+    if command -v "$c" >/dev/null 2>&1; then REPLY="$c"; return 0; fi
+  done
+  REPLY=""
+  return 1
+}
+
+# True when that pane is the active one, of the active window, of an attached
+# session: you already have it in front of you, so a beep adds nothing.
+ai_pane_watched() {
+  local out
+  out="$(tmux display-message -p -t "$1" \
+        '#{pane_active},#{window_active},#{session_attached}' 2>/dev/null)" || return 1
+  case "$out" in
+    1,1,0) return 1 ;;
+    1,1,?*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 ai_state_dir() {
   local uid="${EUID:-$(id -u)}"
   get_opt "@ai_agents_state_dir" "${TMPDIR:-/tmp}/tmux-ai-agents-${uid}"

@@ -11,6 +11,36 @@
 
 set -u
 
+# Plays the notification sound for a state, but only when it is worth it:
+# on a real transition, into waiting/idle, and never for a pane you are
+# already looking at. Detached so the hook does not block the agent.
+play_sound() {
+  local state="$1" prev="$2" file player
+
+  [ "$state" != "$prev" ] || return 0
+  case "$state" in waiting|idle) ;; *) return 0 ;; esac
+
+  get_opt "@ai_agents_sound" "off"
+  [ "$REPLY" = "on" ] || return 0
+
+  ai_default_sound "$state"
+  get_opt "@ai_agents_sound_${state}" "$REPLY"
+  file="$REPLY"
+  [ -n "$file" ] && [ -r "$file" ] || return 0
+
+  ai_pane_watched "$PANE" && return 0
+
+  get_opt "@ai_agents_sound_player" ""
+  player="$REPLY"
+  if [ -z "$player" ]; then
+    ai_sound_player || return 0
+    player="$REPLY"
+  fi
+
+  # Unquoted on purpose: the option may carry flags (paplay --volume=30000).
+  ( $player "$file" >/dev/null 2>&1 & )
+}
+
 CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./helpers.sh
 . "$CURRENT_DIR/helpers.sh"
@@ -28,6 +58,9 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$PANE" ] || { echo "tmux-ai-agents: no TMUX_PANE, use --pane" >&2; exit 1; }
+
+# One show-options round trip instead of one per option read below.
+ai_preload_options
 
 STATE_DIR="$(ai_state_dir)"
 mkdir -p "$STATE_DIR" 2>/dev/null
@@ -48,9 +81,18 @@ case "$STATE" in
   *) echo "tmux-ai-agents: invalid state '$STATE'" >&2; exit 1 ;;
 esac
 
+# The previous state has to be read before overwriting it: it is what tells a
+# real transition apart from a hook firing twice on the same state.
+PREV=""
+if [ -r "$FILE" ]; then
+  IFS=$'\t' read -r _ PREV _ < "$FILE" || PREV=""
+fi
+
 printf '%s\t%s\t%s\n' "$AGENT" "$STATE" "$(date +%s)" > "$FILE"
 # Invalidate the cache so the change shows up on the next refresh.
 rm -f "$STATE_DIR/.status.cache"
+
+play_sound "$STATE" "$PREV"
 
 # Redraw the bar right away (optional, but you can tell the difference).
 if [ -n "${TMUX:-}" ]; then
