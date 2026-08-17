@@ -1,0 +1,55 @@
+{
+  "_comment": "Fusiona este bloque con ~/.claude/settings.json. Ajusta la ruta si no instalaste con TPM.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.tmux/plugins/tmux-ai-agents/scripts/hook_state.sh claude idle"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.tmux/plugins/tmux-ai-agents/scripts/hook_state.sh claude busy"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.tmux/plugins/tmux-ai-agents/scripts/hook_state.sh claude waiting"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.tmux/plugins/tmux-ai-agents/scripts/hook_state.sh claude idle"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.tmux/plugins/tmux-ai-agents/scripts/hook_state.sh --clear"
+          }
+        ]
+      }
+    ]
+  }
+}
