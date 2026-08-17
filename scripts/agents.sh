@@ -42,7 +42,9 @@ emit_agents() {
 }
 
 collect_panes() {
-  tmux list-panes -a -F "P${TAB}#{pane_id}${TAB}#{window_index}${TAB}#{pane_pid}" 2>/dev/null
+  tmux list-panes -a \
+    -F "P${TAB}#{pane_id}${TAB}#{session_name}${TAB}#{window_index}${TAB}#{pane_pid}" \
+    2>/dev/null
 }
 
 # Lee los ficheros de estado escritos por los hooks y borra los huérfanos.
@@ -79,7 +81,7 @@ render() {
   panes="$(collect_panes)"
 
   live=$'\n'
-  while IFS="$TAB" read -r _ pane _ _; do
+  while IFS="$TAB" read -r _ pane _ _ _; do
     [ -n "$pane" ] && live="${live}${pane}"$'\n'
   done <<< "$panes"
 

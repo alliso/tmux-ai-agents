@@ -1,15 +1,24 @@
 # tmux-ai-agents
 
-Muestra en la barra de tmux qué agentes de IA tienes corriendo, en qué ventanas
-y en qué estado.
+Muestra en la barra de tmux qué sesiones tienen agentes de IA corriendo, en qué
+ventanas y en qué estado.
 
 ```
-… ◆ claude 2 4  ▲ aider 7 │ 14:32
+… ▲ dotfiles 1 3  ◆ work 2 │ 14:32
     └ amarillo = trabajando
       verde    = terminó, esperando turno
       rojo     = te está esperando (permiso, pregunta)
       azul     = detectado por proceso, sin hooks
 ```
+
+Una entrada por **sesión** de tmux con agentes, no por tipo de agente: lo que
+quieres saber de un vistazo es cuál de tus cuatro sesiones te está esperando.
+El nombre es el de la sesión y el icono lo aporta el agente; los números son
+las ventanas, cada una con su propio color.
+
+Las sesiones se ordenan por urgencia (rojo, amarillo, azul, verde), así que lo
+que reclama atención sale siempre primero. A igual urgencia, orden alfabético,
+para que la barra no baile entre refrescos.
 
 Dos mecanismos complementarios:
 
@@ -100,11 +109,11 @@ Todas se ponen con `set -g @opcion 'valor'` antes del `run` de TPM.
 
 | Opción | Default | Qué hace |
 |---|---|---|
-| `@ai_agents_list` | `claude codex aider opencode gemini cursor goose crush` | Agentes a vigilar, en orden de aparición |
-| `@ai_agents_separator` | `␣␣` | Separador entre agentes |
+| `@ai_agents_list` | `claude codex aider opencode gemini cursor goose crush` | Agentes a vigilar; el orden desempata qué icono usa una sesión con varios |
+| `@ai_agents_separator` | `␣␣` | Separador entre sesiones |
 | `@ai_agents_template` | `#{agents}` | Envoltorio; útil para corchetes o padding |
 | `@ai_agents_empty_text` | *(vacío)* | Qué mostrar si no hay ningún agente |
-| `@ai_agents_show_label` | `on` | Mostrar el nombre junto al icono |
+| `@ai_agents_show_label` | `on` | Mostrar el nombre de la sesión junto al icono |
 | `@ai_agents_show_windows` | `on` | Listar los números de ventana |
 | `@ai_agents_color_busy` | `yellow` | Trabajando |
 | `@ai_agents_color_idle` | `green` | Libre |
