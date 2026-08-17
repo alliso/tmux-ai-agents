@@ -11,9 +11,10 @@
 
 set -u
 
-# Plays the notification sound for a state, but only when it is worth it:
-# on a real transition, into waiting/idle, and never for a pane you are
-# already looking at. Detached so the hook does not block the agent.
+# Plays the notification sound for a state, but only when it is worth it: on a
+# real transition, into waiting/idle, and (unless @ai_agents_sound_when_watched
+# says otherwise) never for a pane you are already looking at. Detached so the
+# hook does not block the agent.
 play_sound() {
   local state="$1" prev="$2" file player
 
@@ -28,7 +29,10 @@ play_sound() {
   file="$REPLY"
   [ -n "$file" ] && [ -r "$file" ] || return 0
 
-  ai_pane_watched "$PANE" && return 0
+  get_opt "@ai_agents_sound_when_watched" "off"
+  if [ "$REPLY" != "on" ]; then
+    ai_pane_watched "$PANE" && return 0
+  fi
 
   get_opt "@ai_agents_sound_player" ""
   player="$REPLY"

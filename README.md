@@ -123,7 +123,8 @@ Two rules keep it from becoming noise:
 - **Only real transitions.** A hook firing twice on the same state plays once.
 - **Only for panes you are not watching.** If the pane is the active one, of
   the active window, of an attached session, it stays quiet — you are already
-  looking at it.
+  looking at it. Set `@ai_agents_sound_when_watched 'on'` if you would rather
+  hear it regardless.
 
 This rides on the same hooks as the colors, so anything that reports state gets
 sounds for free.
@@ -133,6 +134,7 @@ sounds for free.
 | `@ai_agents_sound` | `off` | Master switch |
 | `@ai_agents_sound_waiting` | `Submarine.aiff` / `dialog-information.oga` | Sound when the agent needs you |
 | `@ai_agents_sound_idle` | `Glass.aiff` / `complete.oga` | Sound when it is done |
+| `@ai_agents_sound_when_watched` | `off` | Play even for the pane you are looking at |
 | `@ai_agents_sound_player` | *(autodetected)* | Command to play a file; may carry flags |
 
 The defaults are macOS system sounds, falling back to the freedesktop set on
