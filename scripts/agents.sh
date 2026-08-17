@@ -96,7 +96,7 @@ render() {
 }
 
 main() {
-  local state_dir ttl cache age out
+  local state_dir ttl cache tmp age out
   ai_preload_options
   NOW="$(date +%s)"
 
@@ -115,7 +115,15 @@ main() {
   fi
 
   out="$(render "$state_dir")"
-  printf '%s' "$out" > "$cache.tmp" 2>/dev/null && mv -f "$cache.tmp" "$cache" 2>/dev/null
+  # El temporal lleva el PID: dos renders simultáneos (la barra y un hook que
+  # acaba de invalidar la caché) usarían el mismo fichero y uno de los dos se
+  # quedaría huérfano tras el mv del otro.
+  tmp="$cache.$$"
+  if printf '%s' "$out" > "$tmp" 2>/dev/null; then
+    mv -f "$tmp" "$cache" 2>/dev/null || rm -f "$tmp" 2>/dev/null
+  else
+    rm -f "$tmp" 2>/dev/null
+  fi
   printf '%s' "$out"
 }
 
