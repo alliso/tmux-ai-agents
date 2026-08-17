@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Helpers compartidos por tmux-ai-agents.
-# Compatible con bash 3.2 (macOS): sin arrays asociativos.
+# Helpers shared across tmux-ai-agents.
+# bash 3.2 compatible (the one Apple ships): no associative arrays.
 #
-# Nota de rendimiento: cada llamada a `tmux` es una IPC con el servidor y en
-# una barra que se refresca cada pocos segundos suman. Por eso las opciones se
-# precargan de un tirón y los valores por defecto se devuelven en $REPLY en
-# lugar de por stdout (que obligaría a un subshell por consulta).
+# Performance note: every `tmux` call is an IPC round trip with the server, and
+# on a bar that refreshes every few seconds they add up. Hence options are
+# preloaded in one go and results come back in $REPLY instead of on stdout,
+# which would cost a subshell per lookup.
 
 AI_OPTS_LOADED=0
 
-# Vuelca todas las opciones globales y las convierte en variables AIOPT_*.
+# Dumps every global option and turns them into AIOPT_* variables.
 ai_preload_options() {
   local line name val var
   while IFS= read -r line; do
@@ -28,7 +28,7 @@ ai_preload_options() {
   done < <(tmux show-options -g 2>/dev/null)
 }
 
-# get_opt <opción> <default> -> resultado en $REPLY (sin forks)
+# get_opt <option> <default> -> result in $REPLY (no forks)
 get_opt() {
   local option="$1" default_value="${2-}" var
   if [ "$AI_OPTS_LOADED" = "1" ]; then
@@ -43,7 +43,7 @@ get_opt() {
   [ -n "$REPLY" ] || REPLY="$default_value"
 }
 
-# Variante que imprime, para uso puntual fuera de bucles calientes.
+# Printing variant, for one-off use outside hot loops.
 get_tmux_option() {
   get_opt "$1" "${2-}"
   printf '%s' "$REPLY"
@@ -63,7 +63,7 @@ file_mtime() {
   stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0
 }
 
-# Lista de agentes por defecto (orden = orden de aparición en la barra).
+# Default agent list (order breaks ties when a session runs several of them).
 AI_DEFAULT_AGENTS="claude codex aider opencode gemini cursor goose crush"
 
 ai_default_icon() {
@@ -82,8 +82,8 @@ ai_default_icon() {
 
 ai_default_label() { REPLY="$1"; }
 
-# Patrón ERE comparado contra los basenames de los primeros campos de la
-# línea de comandos de cada proceso descendiente del pane.
+# ERE pattern matched against the basenames of the first fields of the command
+# line of every process descending from the pane.
 ai_default_pattern() {
   case "$1" in
     claude) REPLY='(^| )claude(-code)?( |$)' ;;

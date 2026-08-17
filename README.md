@@ -1,40 +1,40 @@
 # tmux-ai-agents
 
-Muestra en la barra de tmux qué sesiones tienen agentes de IA corriendo, en qué
-ventanas y en qué estado.
+Shows which tmux sessions have AI agents running, in which windows, and in what
+state.
 
 ```
 … ▲ dotfiles 1 3  ◆ work 2 │ 14:32
-    └ amarillo = trabajando
-      verde    = terminó, esperando turno
-      rojo     = te está esperando (permiso, pregunta)
-      azul     = detectado por proceso, sin hooks
+    └ yellow = working
+      green  = done, waiting for your turn
+      red    = waiting on you (permission, question)
+      blue   = detected by process, no hooks
 ```
 
-Una entrada por **sesión** de tmux con agentes, no por tipo de agente: lo que
-quieres saber de un vistazo es cuál de tus cuatro sesiones te está esperando.
-El nombre es el de la sesión y el icono lo aporta el agente; los números son
-las ventanas, cada una con su propio color.
+One entry per tmux **session** running agents, not per agent type: what you
+want to know at a glance is which of your sessions is waiting for you. The name
+is the session's and the icon comes from the agent; the numbers are the
+windows, each with its own color.
 
-Las sesiones se ordenan por urgencia (rojo, amarillo, azul, verde), así que lo
-que reclama atención sale siempre primero. A igual urgencia, orden alfabético,
-para que la barra no baile entre refrescos.
+Sessions are sorted by urgency (red, yellow, blue, green), so whatever needs
+attention always comes first. Ties are broken alphabetically, so the bar does
+not jump around between refreshes.
 
-Dos mecanismos complementarios:
+Two complementary mechanisms:
 
-- **Detección por proceso** — recorre los descendientes de cada pane buscando
-  binarios conocidos. Funciona sin configurar nada, pero solo sabe decir "está
-  vivo" (azul).
-- **Estado por hooks** — el agente escribe su estado en un fichero por pane.
-  Es lo que te da el amarillo/verde/rojo, que es la señal útil: de un vistazo
-  ves cuál de las cuatro sesiones te está esperando.
+- **Process detection** — walks the descendants of every pane looking for known
+  binaries. Works with no setup at all, but can only tell you "it's alive"
+  (blue).
+- **Hook-reported state** — the agent writes its state to a per-pane file. This
+  is what gives you yellow/green/red, which is the useful signal: at a glance
+  you see which of your four sessions is waiting for you.
 
-## Instalación
+## Installation
 
-Con [TPM](https://github.com/tmux-plugins/tpm), en `~/.tmux.conf`:
+With [TPM](https://github.com/tmux-plugins/tpm), in `~/.tmux.conf`:
 
 ```tmux
-set -g @plugin 'tu-usuario/tmux-ai-agents'
+set -g @plugin 'alliso/tmux-ai-agents'
 
 set -g status-interval 5
 set -g status-right-length 100
@@ -43,54 +43,57 @@ set -g status-right '#{ai_agents} │ %H:%M '
 run '~/.tmux/plugins/tpm/tpm'
 ```
 
-`prefix + I` para instalar. El placeholder `#{ai_agents}` funciona tanto en
-`status-right` como en `status-left`.
+`prefix + I` to install. The `#{ai_agents}` placeholder works in both
+`status-right` and `status-left`.
 
-Sin TPM:
+Without TPM:
 
 ```bash
-git clone https://github.com/tu-usuario/tmux-ai-agents ~/.tmux/plugins/tmux-ai-agents
+git clone https://github.com/alliso/tmux-ai-agents ~/.tmux/plugins/tmux-ai-agents
 echo "run-shell ~/.tmux/plugins/tmux-ai-agents/ai_agents.tmux" >> ~/.tmux.conf
 tmux source-file ~/.tmux.conf
 ```
 
-Requisitos: tmux 3.0+, bash, awk, ps. Funciona en Linux y macOS (incluido el
-bash 3.2 que trae Apple).
+The `run-shell` line has to come *after* your `status-right`, since the plugin
+interpolates the placeholder over the value already set.
 
-## Estado real vía hooks
+Requirements: tmux 3.0+, bash, awk, ps. Works on Linux and macOS (including the
+bash 3.2 Apple ships).
+
+## Real state through hooks
 
 ### Claude Code
 
-Fusiona `hooks/claude-code.settings.json` con tu `~/.claude/settings.json`. El
-resumen de lo que hace cada hook:
+Merge `hooks/claude-code.settings.json` into your `~/.claude/settings.json`.
+What each hook does:
 
-| Evento | Estado |
+| Event | State |
 |---|---|
 | `SessionStart` | `idle` |
 | `UserPromptSubmit` | `busy` |
 | `Notification` | `waiting` |
 | `Stop` | `idle` |
-| `SessionEnd` | limpia el pane |
+| `SessionEnd` | clears the pane |
 
-Los hooks heredan `$TMUX_PANE` del proceso que lanzaste dentro de tmux, así que
-no hay que pasarle nada.
+Hooks inherit `$TMUX_PANE` from the process you launched inside tmux, so there
+is nothing to pass along.
 
-### Otros agentes
+### Other agents
 
-Cualquier cosa que pueda ejecutar un comando sirve. La CLI es:
+Anything that can run a command will do. The CLI is:
 
 ```bash
-scripts/hook_state.sh <agente> busy|idle|waiting
+scripts/hook_state.sh <agent> busy|idle|waiting
 scripts/hook_state.sh --clear
-scripts/hook_state.sh --pane %5 claude busy   # si no hay $TMUX_PANE
+scripts/hook_state.sh --pane %5 claude busy   # when $TMUX_PANE is missing
 ```
 
-Si tu agente tiene un flag de notificación (aider con `--notifications-command`,
-codex con `notify` en `~/.codex/config.toml`), engánchalo ahí para conseguir al
-menos el estado `waiting`.
+If your agent has a notification flag (aider with `--notifications-command`,
+codex with `notify` in `~/.codex/config.toml`), hook it up there to get at least
+the `waiting` state.
 
-Para agentes sin hooks, un wrapper en tu `.zshrc`/`.bashrc` te da presencia
-fiable sin depender de `ps`:
+For agents without hooks, a wrapper in your `.zshrc`/`.bashrc` gives you
+reliable presence without depending on `ps`:
 
 ```bash
 ai() {
@@ -100,35 +103,35 @@ ai() {
   command "$agent" "$@"
   "$h" --clear
 }
-# uso: ai aider --model sonnet
+# usage: ai aider --model sonnet
 ```
 
-## Opciones
+## Options
 
-Todas se ponen con `set -g @opcion 'valor'` antes del `run` de TPM.
+All of them go through `set -g @option 'value'`, before TPM's `run`.
 
-| Opción | Default | Qué hace |
+| Option | Default | What it does |
 |---|---|---|
-| `@ai_agents_list` | `claude codex aider opencode gemini cursor goose crush` | Agentes a vigilar; el orden desempata qué icono usa una sesión con varios |
-| `@ai_agents_separator` | `␣␣` | Separador entre sesiones |
-| `@ai_agents_template` | `#{agents}` | Envoltorio; útil para corchetes o padding |
-| `@ai_agents_empty_text` | *(vacío)* | Qué mostrar si no hay ningún agente |
-| `@ai_agents_show_label` | `on` | Mostrar el nombre de la sesión junto al icono |
-| `@ai_agents_show_windows` | `on` | Listar los números de ventana |
-| `@ai_agents_color_busy` | `yellow` | Trabajando |
-| `@ai_agents_color_idle` | `green` | Libre |
-| `@ai_agents_color_waiting` | `red` | Requiere tu atención |
-| `@ai_agents_color_unknown` | `blue` | Detectado por proceso, sin hooks |
-| `@ai_agents_ps_detect` | `on` | Detección por proceso; ponlo en `off` si solo quieres hooks |
-| `@ai_agents_max_depth` | `4` | Profundidad del recorrido de descendientes |
-| `@ai_agents_busy_timeout` | `0` | Segundos tras los cuales un `busy` huérfano pasa a `idle` (`0` = nunca) |
-| `@ai_agents_cache_ttl` | `2` | Segundos de caché del render |
-| `@ai_agents_state_dir` | `$TMPDIR/tmux-ai-agents-$UID` | Dónde viven los ficheros de estado |
+| `@ai_agents_list` | `claude codex aider opencode gemini cursor goose crush` | Agents to watch; the order breaks ties for the icon of a session running several |
+| `@ai_agents_separator` | `␣␣` | Separator between sessions |
+| `@ai_agents_template` | `#{agents}` | Wrapper; handy for brackets or padding |
+| `@ai_agents_empty_text` | *(empty)* | What to show when no agent is running |
+| `@ai_agents_show_label` | `on` | Show the session name next to the icon |
+| `@ai_agents_show_windows` | `on` | List the window numbers |
+| `@ai_agents_color_busy` | `yellow` | Working |
+| `@ai_agents_color_idle` | `green` | Free |
+| `@ai_agents_color_waiting` | `red` | Needs your attention |
+| `@ai_agents_color_unknown` | `blue` | Detected by process, no hooks |
+| `@ai_agents_ps_detect` | `on` | Process detection; set it to `off` for hooks only |
+| `@ai_agents_max_depth` | `4` | Depth of the descendant walk |
+| `@ai_agents_busy_timeout` | `0` | Seconds after which an orphaned `busy` turns `idle` (`0` = never) |
+| `@ai_agents_cache_ttl` | `2` | Seconds the render is cached for |
+| `@ai_agents_state_dir` | `$TMPDIR/tmux-ai-agents-$UID` | Where the state files live |
 
-Personalización por agente: `@ai_agents_icon_<nombre>`,
-`@ai_agents_label_<nombre>`, `@ai_agents_pattern_<nombre>`.
+Per-agent customization: `@ai_agents_icon_<name>`, `@ai_agents_label_<name>`,
+`@ai_agents_pattern_<name>`.
 
-Ejemplo minimalista, solo iconos de colores sin texto:
+A minimal setup, colored icons only, no text:
 
 ```tmux
 set -g @ai_agents_show_label 'off'
@@ -136,55 +139,56 @@ set -g @ai_agents_show_windows 'off'
 set -g @ai_agents_separator ' '
 ```
 
-## Añadir un agente que no viene de serie
+## Adding an agent that isn't built in
 
 ```tmux
-set -g @ai_agents_list 'claude aider miagente'
-set -g @ai_agents_icon_miagente '⬢'
-set -g @ai_agents_pattern_miagente '(^| )mi-agente-cli( |$)'
+set -g @ai_agents_list 'claude aider myagent'
+set -g @ai_agents_icon_myagent '⬢'
+set -g @ai_agents_pattern_myagent '(^| )my-agent-cli( |$)'
 ```
 
-El patrón es una regex ERE que se compara contra los *basenames* de los tres
-primeros campos de la línea de comandos. Eso hace que `node /opt/x/claude` case
-igual que `/usr/local/bin/claude`, y que `vim CLAUDE.md` no case.
+The pattern is an ERE regex matched against the *basenames* of the first three
+fields of the command line. That makes `node /opt/x/claude` match just like
+`/usr/local/bin/claude` does, while `vim CLAUDE.md` does not.
 
-Para ver qué buscar:
+To find out what to look for:
 
 ```bash
-ps axo pid=,ppid=,args= | grep -i mi-agente
+ps axo pid=,ppid=,args= | grep -i my-agent
 ```
 
-## Rendimiento
+## Performance
 
-`#()` bloquea el dibujado de la barra mientras corre, así que el render está
-optimizado a conciencia: una sola llamada a `tmux show-options`, una sola a
-`ps`, y todo el procesado en un único proceso `awk`. Sale en torno a 20 ms, y
-con `@ai_agents_cache_ttl` los refrescos intermedios son un `cat`.
+`#()` blocks the bar from drawing while it runs, so the render is deliberately
+tuned: a single `tmux show-options` call, a single `ps`, and all the processing
+in one `awk`. It lands around 20 ms, and with `@ai_agents_cache_ttl` the
+refreshes in between are just a `cat`.
 
-Cuando un hook cambia el estado, invalida la caché y hace `refresh-client -S`,
-así que los cambios importantes se ven al instante aunque el TTL no haya
-expirado.
+When a hook changes the state it invalidates the cache and issues a
+`refresh-client -S`, so the changes that matter show up instantly even if the
+TTL has not expired yet.
 
-## Problemas típicos
+## Common problems
 
-**No aparece nada.** Comprueba que el script devuelve algo por su cuenta:
+**Nothing shows up.** Check that the script returns something on its own:
 
 ```bash
 ~/.tmux/plugins/tmux-ai-agents/scripts/agents.sh; echo
 ```
 
-Si sale vacío pero tienes un agente abierto, mira si el patrón encaja con lo
-que ves en `ps axo pid=,ppid=,args= | grep -i claude`. Las instalaciones vía
-npm a veces aparecen como `node …/cli.js` sin la palabra `claude`; en ese caso
-ajusta `@ai_agents_pattern_claude` o tira de hooks, que no dependen de `ps`.
+If it comes back empty while you do have an agent open, see whether the pattern
+matches what you get from `ps axo pid=,ppid=,args= | grep -i claude`. npm
+installs sometimes show up as `node …/cli.js`, without the word `claude`
+anywhere; in that case tweak `@ai_agents_pattern_claude` or lean on hooks, which
+do not depend on `ps` at all.
 
-**Se queda en amarillo para siempre.** Un agente que muere a media faena deja
-su `busy` colgado. Pon `@ai_agents_busy_timeout '600'`.
+**It stays yellow forever.** An agent that dies mid-task leaves its `busy`
+hanging. Set `@ai_agents_busy_timeout '600'`.
 
-**Los colores no se aplican.** La barra tiene que estar en modo que interprete
-`#[fg=…]`; si usas un tema que sobrescribe `status-right` después de cargar el
-plugin, carga este `run` al final.
+**Colors are not applied.** The bar has to be in a mode that interprets
+`#[fg=…]`; if you use a theme that overwrites `status-right` after the plugin
+loads, put this `run` last.
 
-## Licencia
+## License
 
 MIT.

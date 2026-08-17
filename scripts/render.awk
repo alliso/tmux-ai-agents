@@ -1,16 +1,16 @@
 #!/usr/bin/awk -f
 #
-# Entrada (TSV, un registro por línea):
-#   C <clave> <valor>                     configuración
-#   A <nombre> <icono> <etiqueta> <regex> definición de agente (orden = prioridad)
-#   P <pane_id> <sesión> <window> <pid>   pane vivo
-#   S <pane_id> <agente> <estado> <ts>    estado reportado por hook
-#   X <pid> <ppid> <args>                 tabla de procesos
+# Input (TSV, one record per line):
+#   C <key> <value>                       configuration
+#   A <name> <icon> <label> <regex>       agent definition (order = priority)
+#   P <pane_id> <session> <window> <pid>  live pane
+#   S <pane_id> <agent> <state> <ts>      state reported by a hook
+#   X <pid> <ppid> <args>                 process table
 #
-# Salida: una línea lista para status-left/right de tmux. Se agrupa por sesión
-# de tmux (una entrada por sesión con agentes), no por tipo de agente: lo que
-# quieres saber de un vistazo es qué sesión te está esperando. El icono lo
-# aporta el agente, el nombre es el de la sesión.
+# Output: a single line ready for tmux's status-left/right. Entries are grouped
+# by tmux session (one per session running agents) rather than by agent type:
+# what you want to know at a glance is which session is waiting for you. The
+# icon comes from the agent, the name is the session's.
 
 BEGIN {
   FS = "\t"
@@ -27,15 +27,15 @@ $1 == "P" { npanes++; ppane[npanes] = $2; psess[npanes] = $3
 $1 == "S" { sagent[$2] = $3; sstate[$2] = $4; sts[$2] = $5; next }
 $1 == "X" { pargs[$2] = $4; kids[$3] = kids[$3] " " $2; next }
 
-# ---------------------------------------------------------------- utilidades
+# ---------------------------------------------------------------- utilities
 
 function basename(p,   n, parts) {
   n = split(p, parts, "/")
   return parts[n]
 }
 
-# Construye una cadena "sonda" con los basenames de los primeros campos del
-# comando, para que `node /opt/x/claude --foo` case igual que `/usr/bin/claude`.
+# Builds a "probe" string from the basenames of the command's first fields, so
+# that `node /opt/x/claude --foo` matches just like `/usr/bin/claude` does.
 function probe_of(pid,   f, n, i, out, tok) {
   if (!(pid in pargs)) return ""
   n = split(pargs[pid], f, " ")
@@ -49,15 +49,15 @@ function probe_of(pid,   f, n, i, out, tok) {
   return out " "
 }
 
-# Índice del agente en la lista configurada, o 0 si no está.
+# Index of the agent within the configured list, or 0 if it is not there.
 function agent_index(name,   k) {
   for (k = 1; k <= nagents; k++)
     if (aname[k] == name) return k
   return 0
 }
 
-# Recorre el pane_pid y sus descendientes (hasta max_depth) buscando un agente.
-# Devuelve su índice, o 0 si no hay ninguno.
+# Walks the pane_pid and its descendants (down to max_depth) looking for an
+# agent. Returns its index, or 0 if there is none.
 function detect(root,   stack, depth, top, cur, dep, pr, k, ch, nc, i, maxd, seen) {
   maxd = cfg["max_depth"] + 0
   if (maxd <= 0) maxd = 4
@@ -93,8 +93,8 @@ function color_of(state) {
   return cfg["color_idle"]
 }
 
-# Registra un pane bajo su sesión, quedándose con el estado más "urgente"
-# cuando varios panes de la misma ventana llevan agente.
+# Records a pane under its session, keeping the most "urgent" state when
+# several panes of the same window are running an agent.
 function record(sess, win, state, ai,   si, key) {
   if (!(sess in sidx)) {
     nsess++
@@ -112,8 +112,8 @@ function record(sess, win, state, ai,   si, key) {
     wstate[key] = state
   }
 
-  # El icono de la sesión lo pone el agente más urgente; a igual urgencia,
-  # el que venga antes en @ai_agents_list.
+  # The session icon comes from its most urgent agent; on a tie, from whichever
+  # comes first in @ai_agents_list.
   if (sicon_ai[si] == 0 || rank(state) > sbrank[si] ||
       (rank(state) == sbrank[si] && ai < sicon_ai[si])) {
     sicon_ai[si] = ai
@@ -121,7 +121,7 @@ function record(sess, win, state, ai,   si, key) {
   }
 }
 
-# Sustitución literal de un token (evita el escapado de & de sub/gsub).
+# Literal token substitution (avoids sub/gsub's escaping of &).
 function subst(s, tok, val,   i) {
   i = index(s, tok)
   while (i > 0) {
@@ -138,7 +138,7 @@ END {
     pane = ppane[i]
     if (pane in sagent) {
       ai = agent_index(sagent[pane])
-      if (ai == 0) continue          # hook de un agente fuera de la lista
+      if (ai == 0) continue          # hook for an agent outside the list
       st = sstate[pane]
       if (cfg["busy_timeout"] + 0 > 0 && st == "busy" &&
           (cfg["now"] + 0) - (sts[pane] + 0) > cfg["busy_timeout"] + 0)
@@ -150,8 +150,8 @@ END {
     }
   }
 
-  # Peor estado de cada sesión, que es lo que colorea el nombre y lo que
-  # decide el orden en la barra.
+  # Worst state of each session: it colors the name and decides the order in
+  # which sessions show up on the bar.
   for (si = 1; si <= nsess; si++) {
     nw = split(wlist[si], wins, " ")
     worst = "idle"
@@ -161,8 +161,8 @@ END {
     ord[si] = si
   }
 
-  # Primero lo que reclama atención (rojo > amarillo > azul > verde); a igual
-  # urgencia, alfabético, para que la barra no baile entre refrescos.
+  # Whatever demands attention comes first (red > yellow > blue > green); on a
+  # tie, alphabetically, so the bar does not jump around between refreshes.
   for (i = 2; i <= nsess; i++) {
     cur = ord[i]
     for (j = i - 1; j >= 1; j--) {

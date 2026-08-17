@@ -1,5 +1,5 @@
 {
-  "_comment": "Fusiona este bloque con ~/.claude/settings.json. Ajusta la ruta si no instalaste con TPM.",
+  "_comment": "Merge this block into ~/.claude/settings.json. Adjust the path if you did not install through TPM.",
   "hooks": {
     "SessionStart": [
       {

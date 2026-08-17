@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Genera el segmento de barra con los agentes de IA activos.
-# Pensado para invocarse desde status-left/status-right vía #().
+# Builds the status bar segment listing the sessions with live AI agents.
+# Meant to be called from status-left/status-right through #().
 
 set -u
 
@@ -47,7 +47,7 @@ collect_panes() {
     2>/dev/null
 }
 
-# Lee los ficheros de estado escritos por los hooks y borra los huérfanos.
+# Reads the state files written by the hooks, dropping the orphaned ones.
 collect_states() {
   local state_dir="$1" live="$2"
   local f pane line
@@ -115,9 +115,9 @@ main() {
   fi
 
   out="$(render "$state_dir")"
-  # El temporal lleva el PID: dos renders simultáneos (la barra y un hook que
-  # acaba de invalidar la caché) usarían el mismo fichero y uno de los dos se
-  # quedaría huérfano tras el mv del otro.
+  # The temp file carries the PID: two concurrent renders (the bar and a hook
+  # that just invalidated the cache) would otherwise share one path, and the
+  # first mv would leave the other one orphaned.
   tmp="$cache.$$"
   if printf '%s' "$out" > "$tmp" 2>/dev/null; then
     mv -f "$tmp" "$cache" 2>/dev/null || rm -f "$tmp" 2>/dev/null
