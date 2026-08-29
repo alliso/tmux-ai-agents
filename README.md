@@ -76,7 +76,9 @@ What each hook does:
 | `SessionEnd` | clears the pane |
 
 Hooks inherit `$TMUX_PANE` from the process you launched inside tmux, so there
-is nothing to pass along.
+is nothing to pass along. The same config is safe to keep in your global
+settings: run the agent outside tmux and the hooks exit quietly instead of
+reporting an error.
 
 ### Other agents
 

@@ -61,7 +61,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ -n "$PANE" ] || { echo "tmux-ai-agents: no TMUX_PANE, use --pane" >&2; exit 1; }
+# Outside tmux there is no pane to report on and nothing to do, so an agent
+# started elsewhere (an IDE, a plain terminal) is not a hook failure. Inside
+# tmux a missing pane is a real problem, and worth saying so.
+if [ -z "$PANE" ]; then
+  [ -z "${TMUX:-}" ] && exit 0
+  echo "tmux-ai-agents: no TMUX_PANE, use --pane" >&2
+  exit 1
+fi
 
 # One show-options round trip instead of one per option read below.
 ai_preload_options
